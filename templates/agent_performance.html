@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agent Performance</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .process-card {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .process-card select { min-width: 240px; }
+  .process-new {
+    display: none;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .process-new.visible { display: flex; }
+  .process-new input[type=text] {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    min-width: 220px;
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 9px 0;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  .role-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 32px;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+    margin-bottom: 16px;
+  }
+  .upload-zone.dragover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-zone svg { opacity: 0.4; margin-bottom: 10px; }
+  .upload-zone p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+  .upload-zone .filename { font-weight: 700; color: var(--ink); font-size: 14px; }
+  .upload-zone input[type=file] { display: none; }
+  .upload-zone label.pick-btn {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .upload-zone label.pick-btn:hover { background: #e0e5ff; }
+
+  .config-card { margin-bottom: 16px; }
+  .config-card .filters { margin-bottom: 0; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .grouping-toggle {
+    display: inline-flex;
+    background: #eef0f6;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .grouping-toggle button {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .grouping-toggle button.active {
+    background: #fff;
+    color: var(--accent);
+    box-shadow: 0 1px 3px rgba(15,23,42,0.12);
+  }
+
+  .summary-bar {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .summary-bar strong { color: var(--ink); }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  .rank-badge.gold { background: #fef3c7; color: #b45309; }
+  .rank-badge.silver { background: #e5e7eb; color: #4b5563; }
+  .rank-badge.bronze { background: #fed7aa; color: #9a3412; }
+
+  .no-data-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .no-data-card svg { opacity: 0.35; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="/"><span class="dot"></span>Reports Portal</a>
+  <div class="session">
+    {% if username %}Signed in as <strong>{{ username }}</strong>{% endif %}
+    {% if role == 'visitor' %}<span class="role-note">Viewer</span>{% endif %}
+    <a href="/logout">Log out</a>
+  </div>
+</div>
+
+<div class="page narrow">
+  <h1 class="page-title">Agent Performance</h1>
+  <p class="page-subtitle">Files disbursed per agent, by process - daily or weekly</p>
+
+  <div class="card process-card">
+    <div class="field">
+      <label for="processSelect">Process</label>
+      <select id="processSelect"><option value="">Loading...</option></select>
+    </div>
+    {% if role == 'admin' %}
+    <button class="link-btn" id="newProcessToggle">+ New process</button>
+    <div class="process-new" id="processNew">
+      <div class="field">
+        <label for="newProcessInput">New process name</label>
+        <input type="text" id="newProcessInput" placeholder="e.g. HDFC PA">
+      </div>
+      <button class="primary" id="newProcessGo">Use this</button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div id="mainArea"></div>
+</div>
+
+<script src="/static/report.js"></script>
+<script>
+const ROLE = {{ role | tojson }};
+const processSelect = document.getElementById('processSelect');
+const mainArea = document.getElementById('mainArea');
+
+{% if role == 'admin' %}
+const newProcessToggle = document.getElementById('newProcessToggle');
+const processNew = document.getElementById('processNew');
+const newProcessInput = document.getElementById('newProcessInput');
+const newProcessGo = document.getElementById('newProcessGo');
+
+newProcessToggle.addEventListener('click', () => {
+  processNew.classList.toggle('visible');
+  if (processNew.classList.contains('visible')) newProcessInput.focus();
+});
+newProcessGo.addEventListener('click', () => {
+  const name = newProcessInput.value.trim();
+  if (!name) return;
+  if (![...processSelect.options].some(o => o.value === name)) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    processSelect.appendChild(opt);
+  }
+  processSelect.value = name;
+  processNew.classList.remove('visible');
+  newProcessInput.value = '';
+  loadProcess(name);
+});
+{% endif %}
+
+async function loadProcessList() {
+  try {
+    const res = await fetch('/api/agent-performance/processes');
+    const data = await res.json();
+    processSelect.innerHTML = '<option value="">Select a process...</option>' +
+      data.processes.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (data.processes.length === 1) {
+      processSelect.value = data.processes[0];
+      loadProcess(data.processes[0]);
+    }
+  } catch (e) {
+    processSelect.innerHTML = '<option value="">Failed to load</option>';
+  }
+}
+
+processSelect.addEventListener('change', () => {
+  if (processSelect.value) loadProcess(processSelect.value);
+  else mainArea.innerHTML = '';
+});
+
+async function loadProcess(process) {
+  mainArea.innerHTML = '<div class="empty-msg">Loading...</div>';
+  try {
+    const res = await fetch('/api/agent-performance/result?process=' + encodeURIComponent(process));
+    const data = await res.json();
+    if (data.exists) {
+      renderResultsView(process, data);
+    } else if (ROLE === 'admin') {
+      renderUploadView(process);
+    } else {
+      renderNoDataView(process);
+    }
+  } catch (e) {
+    mainArea.innerHTML = '';
+    const el = document.createElement('div');
+    mainArea.appendChild(el);
+    renderEmptyState(el, 'Could not load this process: ' + e.message, true);
+  }
+}
+
+function renderNoDataView(process) {
+  mainArea.innerHTML = `
+    <div class="no-data-card">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M9 17v-6M15 17v-2M12 17v-4M6 21h12a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2z" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>No data uploaded yet for <strong>${process}</strong>. Ask an admin to upload a file for this process.</div>
+    </div>
+  `;
+}
+
+function renderUploadView(process, replacing) {
+  mainArea.innerHTML = `
+    ${replacing ? `<div class="summary-bar"><span>Replacing existing data for <strong>${process}</strong></span></div>` : ''}
+    <div class="upload-zone" id="dropZone">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0-12 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="#64748b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p id="dropText">Drag a file here, or</p>
+      <label class="pick-btn" for="fileInput">Choose file</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.csv,.tsv">
+      <p style="margin-top:10px;font-size:11px;">.xlsx, .xls, or .csv - for process <strong>${process}</strong></p>
+    </div>
+    <div id="status" class="empty-msg" style="display:none;"></div>
+    <div id="sheetArea" style="display:none;"></div>
+    <div id="configArea" style="display:none;"></div>
+  `;
+
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const dropText = document.getElementById('dropText');
+  const statusEl = document.getElementById('status');
+  const sheetArea = document.getElementById('sheetArea');
+  const configArea = document.getElementById('configArea');
+
+  let currentFile = null;
+  let chosenSheet = null;
+
+  ['dragover', 'dragenter'].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('dragover'); })
+  );
+  ['dragleave', 'drop'].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('dragover'); })
+  );
+  dropZone.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+
+  async function handleFile(file) {
+    currentFile = file;
+    chosenSheet = null;
+    sheetArea.style.display = 'none';
+    configArea.style.display = 'none';
+    dropText.textContent = 'Reading ' + file.name + '...';
+    statusEl.innerHTML = '<div>Checking for sheets...</div>';
+    statusEl.style.display = 'block';
+
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await fetch('/api/agent-performance/sheets', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      dropText.innerHTML = 'Loaded <span class="filename">' + file.name + '</span> - drop another file to replace it';
+      statusEl.style.display = 'none';
+
+      if (data.sheets.length > 1) {
+        sheetArea.innerHTML = `
+          <div class="card config-card">
+            <div class="filters">
+              <div class="field">
+                <label for="sheetSelect">Sheet</label>
+                <select id="sheetSelect">${data.sheets.map(s => `<option value="${s}">${s}</option>`).join('')}</select>
+              </div>
+              <button class="primary" id="sheetGo">Use this sheet</button>
+            </div>
+          </div>
+        `;
+        sheetArea.style.display = 'block';
+        document.getElementById('sheetGo').addEventListener('click', () => {
+          chosenSheet = document.getElementById('sheetSelect').value;
+          runInspect();
+        });
+      } else {
+        chosenSheet = data.sheets[0] || null;
+        runInspect();
+      }
+    } catch (e) {
+      dropText.textContent = 'Drag a file here, or';
+      renderEmptyState(statusEl, 'Could not read file: ' + e.message, true);
+    }
+  }
+
+  async function runInspect() {
+    statusEl.innerHTML = '<div>Scanning columns...</div>';
+    statusEl.style.display = 'block';
+    const fd = new FormData();
+    fd.append('file', currentFile);
+    if (chosenSheet) fd.append('sheet', chosenSheet);
+
+    try {
+      const res = await fetch('/api/agent-performance/inspect', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      statusEl.style.display = 'none';
+      renderConfig(data);
+    } catch (e) {
+      renderEmptyState(statusEl, 'Could not read file: ' + e.message, true);
+    }
+  }
+
+  function renderConfig(info) {
+    configArea.innerHTML = `
+      <div class="card config-card">
+        <div class="filters">
+          <div class="field">
+            <label for="agentColumnSelect">Agent Column</label>
+            <select id="agentColumnSelect">${info.columns.map(c =>
+              `<option value="${c}" ${c === info.suggested_agent_column ? 'selected' : ''}>${c}</option>`
+            ).join('')}</select>
+          </div>
+          <div class="field">
+            <label for="dateColumnSelect">Date Column</label>
+            <select id="dateColumnSelect">${info.date_columns.map(c =>
+              `<option value="${c}" ${c === info.suggested_date_column ? 'selected' : ''}>${c}</option>`
+            ).join('')}</select>
+            <div class="hint">${info.date_columns.length ? `Detected ${info.date_columns.length} date-like column(s).` : 'No date-like column auto-detected - pick manually.'}</div>
+          </div>
+          <button class="primary" id="analyzeBtn">Analyze &amp; Save</button>
+        </div>
+        <div class="hint" style="margin-top:10px;">Both daily and weekly (1-7, 8-14, 15-21, 22-end) views are calculated - switch between them freely on the results page.</div>
+      </div>
+    `;
+    configArea.style.display = 'block';
+
+    document.getElementById('analyzeBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing...';
+      const fd = new FormData();
+      fd.append('file', currentFile);
+      if (chosenSheet) fd.append('sheet', chosenSheet);
+      fd.append('process', process);
+      fd.append('agent_column', document.getElementById('agentColumnSelect').value);
+      fd.append('date_column', document.getElementById('dateColumnSelect').value);
+
+      try {
+        const res = await fetch('/api/agent-performance/analyze', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        renderResultsView(process, data);
+        loadProcessList(); // refresh dropdown in case this was a new process
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'Analyze & Save';
+        renderEmptyState(statusEl, 'Could not analyze file: ' + e.message, true);
+      }
+    });
+  }
+}
+
+function rankBadge(index) {
+  if (index === 0) return '<span class="rank-badge gold">1</span>';
+  if (index === 1) return '<span class="rank-badge silver">2</span>';
+  if (index === 2) return '<span class="rank-badge bronze">3</span>';
+  return `<span class="rank-badge">${index + 1}</span>`;
+}
+
+function renderResultsView(process, result) {
+  mainArea.innerHTML = `
+    <div class="summary-bar">
+      <div>Uploaded by <strong>${result.uploaded_by || 'unknown'}</strong> on <strong>${formatTimestamp(result.uploaded_at)}</strong></div>
+      <div>Rows: <strong>${result.total_rows}</strong></div>
+      ${ROLE === 'admin' ? '<button class="link-btn" id="replaceBtn">Upload new file to replace this</button>' : ''}
+    </div>
+    <div class="card filters" style="margin-bottom:16px;">
+      <div class="field">
+        <label>Group By</label>
+        <div class="grouping-toggle">
+          <button type="button" id="dailyViewBtn" class="active">Daily</button>
+          <button type="button" id="weeklyViewBtn">Weekly (1-7, 8-14, 15-21, 22-end)</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="periodFilter">Period</label>
+        <select id="periodFilter"><option value="__all__">All periods</option></select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="resultTable">
+        <thead><tr><th>Agent</th><th>Files Done</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  `;
+
+  if (ROLE === 'admin') {
+    document.getElementById('replaceBtn').addEventListener('click', () => renderUploadView(process, true));
+  }
+
+  const periodFilter = document.getElementById('periodFilter');
+  const dailyViewBtn = document.getElementById('dailyViewBtn');
+  const weeklyViewBtn = document.getElementById('weeklyViewBtn');
+  const resultBody = document.getElementById('resultBody');
+  let grouping = 'daily';
+
+  function currentView() {
+    return grouping === 'weekly' ? result.weekly : result.daily;
+  }
+
+  function populatePeriods() {
+    const view = currentView();
+    periodFilter.innerHTML = '<option value="__all__">All periods</option>' +
+      view.periods.map(p => `<option value="${p}">${p}</option>`).join('');
+    periodFilter.value = '__all__';
+  }
+
+  function renderTable() {
+    const view = currentView();
+    const selectedPeriod = periodFilter.value;
+    const relevant = selectedPeriod === '__all__'
+      ? view.data
+      : view.data.filter(r => r.period === selectedPeriod);
+
+    const totals = {};
+    relevant.forEach(r => { totals[r.agent] = (totals[r.agent] || 0) + r.files_done; });
+    const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const grandTotal = ranked.reduce((sum, [, count]) => sum + count, 0);
+
+    if (!ranked.length) {
+      resultBody.innerHTML = '<tr><td colspan="2" style="color:#94a3b8;">No files disbursed in this period.</td></tr>';
+      return;
+    }
+    resultBody.innerHTML = ranked.map(([agent, count], i) => `
+      <tr><td>${rankBadge(i)}${agent}</td><td>${count}</td></tr>
+    `).join('') + `<tr><td>TOTAL</td><td>${grandTotal}</td></tr>`;
+  }
+
+  dailyViewBtn.addEventListener('click', () => {
+    grouping = 'daily';
+    dailyViewBtn.classList.add('active');
+    weeklyViewBtn.classList.remove('active');
+    populatePeriods();
+    renderTable();
+  });
+  weeklyViewBtn.addEventListener('click', () => {
+    grouping = 'weekly';
+    weeklyViewBtn.classList.add('active');
+    dailyViewBtn.classList.remove('active');
+    populatePeriods();
+    renderTable();
+  });
+
+  populatePeriods();
+  renderTable();
+  periodFilter.addEventListener('change', renderTable);
+}
+
+loadProcessList();
+</script>
+</body>
+</html>

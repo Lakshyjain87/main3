@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ title }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="/"><span class="dot"></span>Reports Portal</a>
+  <div class="session">
+    <a href="/logout">Log out</a>
+  </div>
+</div>
+
+<div class="page">
+  <a class="back-link" href="/">&larr; All reports</a>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="page-subtitle">{{ subtitle }}</p>
+
+  <div class="toolbar">
+    <div class="meta">
+      <span id="statusBadge"></span>
+      <span id="timestamp"></span>
+    </div>
+    <button class="primary" id="runBtn">Run Refresh</button>
+  </div>
+
+  <div id="legend" class="legend" style="display:none;">
+    <span><i style="background:#c6f6d5;"></i> High (top third)</span>
+    <span><i style="background:#fef9c3;"></i> Mid</span>
+    <span><i style="background:#fecaca;"></i> Low (bottom third)</span>
+  </div>
+
+  <div id="emptyMsg" class="empty-msg" style="display:none;">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="margin-bottom:8px;opacity:0.4;"><path d="M9 17v-6M15 17v-2M12 17v-4M6 21h12a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2z" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>No data cached yet - click "Run Refresh" to load this report.</div>
+  </div>
+  <div class="table-wrap">
+    <table id="resultTable" style="display:none;">
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="/static/report.js"></script>
+<script>
+const table = document.getElementById('resultTable');
+const headRow = document.getElementById('headRow');
+const tbody = document.getElementById('resultBody');
+const emptyMsg = document.getElementById('emptyMsg');
+
+function formatCell(val) {
+  return (val === null || val === undefined) ? '' : val;
+}
+
+function render(payload) {
+  if (!payload.data || !payload.data.length) {
+    table.style.display = 'none';
+    emptyMsg.style.display = 'block';
+    return;
+  }
+  emptyMsg.style.display = 'none';
+  const columns = payload.columns;
+  const thresholds = computeColumnThresholds(payload.data, columns, "{{ report_key }}");
+
+  headRow.innerHTML = columns.map(c => `<th>${c}</th>`).join('');
+  tbody.innerHTML = payload.data.map(row => `
+    <tr>${columns.map(c => {
+      const color = conditionalCellColor(c, row[c], thresholds, row, columns);
+      const style = color ? ` style="background:${color};"` : '';
+      return `<td${style}>${formatCell(row[c])}</td>`;
+    }).join('')}</tr>
+  `).join('');
+  table.style.display = 'table';
+  document.getElementById('legend').style.display = Object.keys(thresholds).length ? 'flex' : 'none';
+}
+
+const controller = createReportController({
+  dataUrl: () => "{{ api_endpoint }}",
+  refreshUrl: () => "{{ refresh_endpoint }}",
+  onData: render,
+  runButton: document.getElementById('runBtn'),
+  statusEl: document.getElementById('statusBadge'),
+  timestampEl: document.getElementById('timestamp'),
+});
+
+controller.init().catch(e => {
+  renderEmptyState(emptyMsg, 'Error loading report: ' + e.message, true);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.env/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Excel files
+*.xlsx
+*.csv
+
+# Database files
+*.db
+
+# Agent performance uploads (local working data - not for git)
+agent_performance_results.json

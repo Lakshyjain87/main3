@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reports Portal</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4c1d95 100%);
+    padding: 48px 32px 84px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before, .hero::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.35;
+    animation: drift 18s ease-in-out infinite;
+  }
+  .hero::before {
+    width: 300px; height: 300px;
+    background: #06b6d4;
+    top: -80px; right: 5%;
+  }
+  .hero::after {
+    width: 220px; height: 220px;
+    background: #ec4899;
+    bottom: -100px; left: 10%;
+    opacity: 0.25;
+    animation-delay: -9s;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0,0); }
+    50% { transform: translate(20px, -16px); }
+  }
+  .hero-inner { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+  .hero .topbar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    font-size: 13px;
+  }
+  .hero .brand { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; }
+  .hero .brand .dot { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, #818cf8, #06b6d4); }
+  .hero .session { color: rgba(255,255,255,0.6); display: flex; gap: 10px; align-items: center; }
+  .hero .session a {
+    color: #fca5a5; text-decoration: none; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; transition: background 0.15s;
+  }
+  .hero .session a:hover { background: rgba(255,255,255,0.08); }
+
+  .hero h1 {
+    color: #fff;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .hero p.tagline {
+    color: rgba(255,255,255,0.65);
+    font-size: 15px;
+    margin: 0 0 22px;
+    max-width: 560px;
+  }
+  .hero .stats { display: flex; gap: 22px; flex-wrap: wrap; }
+  .hero .stat { color: rgba(255,255,255,0.85); font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .hero .stat strong { font-size: 17px; color: #fff; font-weight: 800; }
+  .hero .stat .swatch { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+  .content { max-width: 1200px; margin: -46px auto 60px; padding: 0 32px; position: relative; z-index: 2; }
+
+  .search-bar {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.1);
+    padding: 4px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-bar svg { margin-left: 12px; flex-shrink: 0; opacity: 0.4; }
+  .search-bar input {
+    border: none;
+    outline: none;
+    padding: 12px 8px;
+    font-size: 14px;
+    width: 100%;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    margin: 26px 0 12px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+  }
+  a.report-card {
+    display: block;
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.08);
+    border: 1px solid transparent;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    animation: cardIn 0.35s ease-out backwards;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  a.report-card:hover {
+    border-color: #c7d2fe;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(79,70,229,0.14);
+  }
+  .report-card .icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+  }
+  .report-card .icon svg { width: 18px; height: 18px; }
+  .icon.purple { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+  .icon.cyan   { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+  .icon.pink   { background: linear-gradient(135deg, #ec4899, #db2777); }
+  .icon.amber  { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .icon.teal   { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #4f46e5;
+    background: #eef2ff;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .report-card h2 { font-size: 16px; margin: 0 0 6px 0; }
+  .report-card p { font-size: 13px; color: #64748b; margin: 0; line-height: 1.45; }
+
+  .no-results { text-align: center; padding: 40px; color: #94a3b8; font-size: 14px; display: none; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="topbar-row">
+        <div class="brand"><span class="dot"></span>Reports Portal</div>
+        <div class="session">
+          {% if username %}Signed in as <strong style="color:#fff;">{{ username }}</strong>{% endif %}
+          <a href="/logout">Log out</a>
+        </div>
+      </div>
+      <h1>Analytics &amp; Reports</h1>
+      <p class="tagline">Live campaign performance, lead funnels, and call activity - cached for speed, refreshed on your schedule.</p>
+      <div class="stats">
+        <div class="stat"><span class="swatch" style="background:#818cf8;"></span><strong>9</strong>&nbsp;pages</div>
+        <div class="stat"><span class="swatch" style="background:#06b6d4;"></span>Auto-refreshed daily</div>
+        <div class="stat"><span class="swatch" style="background:#ec4899;"></span>Manual run anytime</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="search-bar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#94a3b8" stroke-width="2"/><path d="m21 21-4.3-4.3" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" placeholder="Search reports...">
+    </div>
+
+    <div class="section-label">Call Center</div>
+    <div class="cards" data-section="call-center">
+      <a class="report-card" href="/dispositions" data-search="call disposition dashboard runo campaign">
+        <div class="icon purple">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V10M10 19V5M16 19V13M4 19H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="badge">RUNO</div>
+        <h2>Call Disposition Dashboard</h2>
+        <p>Per-process disposition summary for a selected campaign and day.</p>
+      </a>
+
+      <a class="report-card" href="/calling-report" data-search="calling report runo agents connects">
+        <div class="icon teal">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="badge">RUNO</div>
+        <h2>Calling Report</h2>
+        <p>Daily call activity by campaign - agents, connects, dispositions, per-agent averages.</p>
+      </a>
+
+      <a class="report-card" href="/calling/existing-null" data-search="calling existing null mis runo">
+        <div class="icon pink">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="badge">MIS + RUNO</div>
+        <h2>Calling Existing Null</h2>
+        <p>Call connect/interest funnel for existing leads unlocked before signup, last 30 days.</p>
+      </a>
+
+      <a class="report-card" href="/calling/unlocked-movement" data-search="calling unlocked movement mis runo">
+        <div class="icon pink">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="badge">MIS + RUNO</div>
+        <h2>Calling Unlocked Movement</h2>
+        <p>Call connect/interest/FNI funnel, movement + unlocked leads.</p>
+      </a>
+    </div>
+
+    <div class="section-label">Lead Funnels</div>
+    <div class="cards" data-section="funnels">
+      <a class="report-card" href="/waterfall/new" data-search="new leads waterfall mis funnel signup unlock">
+        <div class="icon cyan">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h12M3 18h6" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="badge">MIS</div>
+        <h2>New Leads Waterfall</h2>
+        <p>Signup &rarr; unlock &rarr; apply &rarr; approve &rarr; agreement &rarr; disbursal funnel for non-existing leads (last 30 days).</p>
+      </a>
+
+      <a class="report-card" href="/waterfall/existing" data-search="existing leads waterfall mis funnel">
+        <div class="icon cyan">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h12M3 18h6" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="badge">MIS</div>
+        <h2>Existing Leads Waterfall</h2>
+        <p>Same funnel, filtered to existing leads (last 30 days).</p>
+      </a>
+
+      <a class="report-card" href="/unlock/nonexisting" data-search="unlock delay new leads mis">
+        <div class="icon amber">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="white" stroke-width="2"/><path d="M12 7v5l3 3" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="badge">MIS</div>
+        <h2>Unlock Delay Report - New Leads</h2>
+        <p>Daily unlock counts for non-existing leads, from 2026-07-01.</p>
+      </a>
+
+      <a class="report-card" href="/unlock/existing" data-search="unlock delay existing leads mis">
+        <div class="icon amber">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="white" stroke-width="2"/><path d="M12 7v5l3 3" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="badge">MIS</div>
+        <h2>Unlock Delay Report - Existing Leads</h2>
+        <p>Daily unlock counts for existing leads, from 2026-07-01.</p>
+      </a>
+    </div>
+
+    <div class="section-label">Tools</div>
+    <div class="cards" data-section="tools">
+      <a class="report-card" href="/agent-performance" data-search="agent performance upload file loan disbursed">
+        <div class="icon teal">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0-12 4 4m-4-4-4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="badge">UPLOAD</div>
+        <h2>Agent Performance</h2>
+        <p>Upload a file with loan disbursed dates - see files done per agent per day, ranked.</p>
+      </a>
+    </div>
+
+    <div class="no-results" id="noResults">No reports match your search.</div>
+  </div>
+
+<script>
+// Stagger the card entrance animation slightly per card.
+document.querySelectorAll('.report-card').forEach((el, i) => {
+  el.style.animationDelay = (i * 35) + 'ms';
+});
+
+const searchInput = document.getElementById('searchInput');
+const noResults = document.getElementById('noResults');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  let anyVisible = false;
+
+  document.querySelectorAll('.cards').forEach(section => {
+    let sectionHasVisible = false;
+    section.querySelectorAll('.report-card').forEach(card => {
+      const haystack = card.dataset.search || '';
+      const match = !q || haystack.includes(q);
+      card.style.display = match ? '' : 'none';
+      if (match) { sectionHasVisible = true; anyVisible = true; }
+    });
+    const label = section.previousElementSibling;
+    if (label && label.classList.contains('section-label')) {
+      label.style.display = sectionHasVisible ? '' : 'none';
+    }
+    section.style.display = sectionHasVisible ? '' : 'none';
+  });
+
+  noResults.style.display = anyVisible ? 'none' : 'block';
+});
+</script>
+</body>
+</html>
